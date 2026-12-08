@@ -10,7 +10,8 @@ public struct LaunchRequest: Equatable {
     group: TimezoneGroup
   ) {
     appURL = URL(fileURLWithPath: app.appPath, isDirectory: true)
-    environment = ["TZ": group.ianaTimezone]
+    // WebKit runs page JavaScript in a separate XPC service.
+    environment = ["TZ": group.ianaTimezone, "__XPC_TZ": group.ianaTimezone]
   }
 }
 

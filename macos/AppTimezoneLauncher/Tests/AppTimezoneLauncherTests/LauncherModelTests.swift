@@ -225,7 +225,7 @@ func launchRequestContainsOnlyTheSelectedTimezone() throws {
   let request = LaunchRequest(app: app, group: group)
 
   #expect(request.appURL.path == app.appPath)
-  #expect(request.environment == ["TZ": "Asia/Singapore"])
+  #expect(request.environment == ["TZ": "Asia/Singapore", "__XPC_TZ": "Asia/Singapore"])
   #expect(ProcessInfo.processInfo.environment["TZ"] == parentTimezone)
 }
 
@@ -242,7 +242,7 @@ func workspaceOpenConfigurationPreservesDefaultApplicationInstanceBehavior() {
 
   let configuration = AppLauncher.openConfiguration(for: request)
 
-  #expect(configuration.environment == ["TZ": "Asia/Shanghai"])
+  #expect(configuration.environment == ["TZ": "Asia/Shanghai", "__XPC_TZ": "Asia/Shanghai"])
   #expect(!configuration.createsNewApplicationInstance)
   #expect(configuration.allowsRunningApplicationSubstitution)
 }
@@ -306,7 +306,7 @@ func workspaceAppLauncherUsesTheBundlePathAndInjectsTimezone() async throws {
   let outputURL = temporaryDirectory.appendingPathComponent("timezone.txt")
   let script = """
     #!/bin/sh
-    /usr/bin/printenv TZ > \(shellQuoted(outputURL.path))
+    echo "$TZ $__XPC_TZ" > \(shellQuoted(outputURL.path))
     """
   let bundleURL = try makeFakeAppBundle(
     name: "Environment Probe",
@@ -333,9 +333,9 @@ func workspaceAppLauncherUsesTheBundlePathAndInjectsTimezone() async throws {
   #expect(launchError == nil)
   try waitForNonemptyFile(at: outputURL)
 
-  let childTimezone = try String(contentsOf: outputURL, encoding: .utf8)
+  let launchedTimezones = try String(contentsOf: outputURL, encoding: .utf8)
     .trimmingCharacters(in: .whitespacesAndNewlines)
-  #expect(childTimezone == "Asia/Singapore")
+  #expect(launchedTimezones == "Asia/Singapore Asia/Singapore")
   #expect(ProcessInfo.processInfo.environment["TZ"] == parentTimezone)
 }
 
