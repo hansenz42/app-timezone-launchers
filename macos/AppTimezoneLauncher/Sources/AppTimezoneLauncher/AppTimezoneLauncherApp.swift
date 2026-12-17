@@ -6,11 +6,12 @@ struct AppTimezoneLauncherApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
   @StateObject private var settings = AppSettingsStore()
   @StateObject private var updates = UpdateCoordinator()
+  @StateObject private var model = LauncherViewModel()
 
   var body: some Scene {
     // Single unique window (not WindowGroup) so openWindow / Dock reopen cannot spawn duplicates.
     Window("ZoneLaunch", id: "main") {
-      ContentView()
+      ContentView(model: model)
         .environmentObject(settings)
         .environmentObject(updates)
         .frame(minWidth: 820, minHeight: 540)
@@ -27,7 +28,7 @@ struct AppTimezoneLauncherApp: App {
     }
 
     MenuBarExtra("ZoneLaunch", systemImage: "globe.badge.clock") {
-      MenuBarMenuContent()
+      MenuBarMenuContent(model: model)
     }
   }
 
@@ -45,8 +46,27 @@ struct AppTimezoneLauncherApp: App {
 
 private struct MenuBarMenuContent: View {
   @Environment(\.openWindow) private var openWindow
+  @ObservedObject var model: LauncherViewModel
 
   var body: some View {
+    ForEach(model.sortedGroups) { group in
+      let entries = model.entries(for: group)
+      if !entries.isEmpty {
+        Section("\(group.name) · \(group.ianaTimezone)") {
+          ForEach(entries, id: \.entry.id) { pair in
+            Button(pair.entry.customDisplayName ?? pair.app.displayName) {
+              model.launch(entry: pair.entry, app: pair.app) {
+                AppChromeController.shared.openMainWindow = { openWindow(id: "main") }
+                AppChromeController.shared.showMainWindow()
+              }
+            }
+          }
+        }
+      }
+    }
+    if model.sortedGroups.contains(where: { !model.entries(for: $0).isEmpty }) {
+      Divider()
+    }
     Button("打开界面") {
       // Keep registration current, then focus or create at most one main window.
       AppChromeController.shared.openMainWindow = {

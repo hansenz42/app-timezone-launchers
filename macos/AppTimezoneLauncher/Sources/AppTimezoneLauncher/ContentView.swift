@@ -4,7 +4,7 @@ import Combine
 import SwiftUI
 
 struct ContentView: View {
-  @StateObject private var model = LauncherViewModel()
+  @ObservedObject var model: LauncherViewModel
   @EnvironmentObject private var appSettings: AppSettingsStore
   @EnvironmentObject private var updates: UpdateCoordinator
   @State private var timezoneSheet: TimezoneGroupSheetMode?

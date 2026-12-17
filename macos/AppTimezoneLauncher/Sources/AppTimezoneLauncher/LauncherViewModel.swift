@@ -145,12 +145,15 @@ final class LauncherViewModel: ObservableObject {
     return panel
   }
 
-  func launch(entry: LauncherEntry, app: ManagedApp) {
+  func launch(
+    entry: LauncherEntry, app: ManagedApp, onFailure: (@MainActor @Sendable () -> Void)? = nil
+  ) {
     guard let group = configuration.group(for: entry) else { return }
 
     if isRunning(app: app) {
       alertMessage =
         "\(app.displayName) is already running. Quit it first, then launch again to apply \(group.ianaTimezone)."
+      onFailure?()
       return
     }
 
@@ -159,10 +162,12 @@ final class LauncherViewModel: ObservableObject {
         guard let errorMessage else { return }
         Task { @MainActor in
           self?.alertMessage = errorMessage
+          onFailure?()
         }
       }
     } catch {
       alertMessage = error.localizedDescription
+      onFailure?()
     }
   }
 
